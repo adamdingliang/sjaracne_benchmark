@@ -41,6 +41,12 @@ The host-memory panels report GNU time's peak single-process RSS and peak sample
 
 ![Peak CPU and CUDA host memory by measurement type, with laptop peak GPU VRAM](figures/whole_cpu_cuda_peak_memory.png)
 
+## CPU–CUDA edge differences
+
+Each bar counts directed source–target pairs found in only one final network after consensus and DPI. The Jaccard overlap was **99.9978%** for both cohorts. [Edge counts](cpu_cuda_edge_counts.tsv) · [v0.5.0 validation](https://github.com/adamdingliang/SJARACNe2/releases/tag/v0.5.0)
+
+![LUAD517 had 2 CPU-only and 4 CUDA-only edges, and BLCA406 had 3 unique to each backend](figures/cpu_cuda_edge_differences.png)
+
 ## LUAD517 step comparison
 
 The plots compare **100 bootstraps** and **final network construction** for the three CPU runs. In `4cd8eae` and v0.3.0, each bootstrap computes MI and applies DPI; consensus and annotation follow. In v0.4.0, bootstraps compute MI only. The final step keeps edges supported by at least 20 bootstraps, averages MI over the supporting bootstraps, applies DPI and adds annotations.
@@ -57,7 +63,7 @@ Step times are approximate and may overlap. The DPI plot contains 100 bootstrap-
 
 [Whole-workflow figure data](whole_workflow_cpu_cuda.tsv), [Historical CPU workflow values](whole_workflows.tsv), [CPU step measurements](steps.tsv), [CPU MI/DPI timings](native_timers.tsv), [CPU measurement provenance](provenance.json)
 
-Figures are available as PNG, PDF and SVG in [figures/](figures/). Rebuild the whole-workflow figures from the saved measurements with `python plot_whole_workflows.py`.
+Figures are available as PNG, PDF and SVG in [figures/](figures/). Rebuild the whole-workflow and edge comparison figures from the saved measurements with `python plot_whole_workflows.py`.
 
 Rebuild the historical CPU report in a separate output directory.
 

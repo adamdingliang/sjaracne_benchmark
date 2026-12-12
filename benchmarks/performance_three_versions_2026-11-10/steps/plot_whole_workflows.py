@@ -1,4 +1,4 @@
-"""Plot the saved LUAD517 and BLCA406 whole-workflow measurements."""
+"""Plot the saved LUAD517 and BLCA406 workflow and edge comparisons."""
 
 import csv
 from pathlib import Path
@@ -12,8 +12,8 @@ COLORS = {"CPU": "#245875", "CUDA": "#b75424"}
 KIB_PER_GIB = 1024**2
 
 
-def load_runs():
-    with (HERE / "whole_workflow_cpu_cuda.tsv").open(encoding="utf-8", newline="") as stream:
+def load_runs(filename="whole_workflow_cpu_cuda.tsv"):
+    with (HERE / filename).open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream, delimiter="\t"))
 
 
@@ -44,6 +44,14 @@ def draw_bars(axis, runs, values, labels):
     axis.bar_label(bars, labels=labels, padding=4, fontsize=9, fontweight="semibold")
 
 
+def save_plot(fig, folder, name):
+    save_figure(fig, folder, name)
+    # Normalize whitespace in the generated SVG without changing its layout.
+    svg = folder / f"{name}.svg"
+    lines = svg.read_text(encoding="utf-8").splitlines()
+    svg.write_bytes(("\n".join(line.rstrip() for line in lines) + "\n").encode("utf-8"))
+
+
 def plot_wall_time(runs, folder):
     fig, axes = plt.subplots(
         1, 2, figsize=(10.9, 4.8), gridspec_kw={"width_ratios": (4, 3)}
@@ -63,7 +71,7 @@ def plot_wall_time(runs, folder):
         axis.set_ylabel(f"Wall time ({unit})")
 
     fig.text(0.038, 0.025, "* The original LUAD517 run partly overlapped MIBC372.", color="#4a555e")
-    save_figure(fig, folder, "whole_cpu_cuda_wall_time")
+    save_plot(fig, folder, "whole_cpu_cuda_wall_time")
 
 
 def plot_host_memory(runs, folder):
@@ -94,7 +102,31 @@ def plot_host_memory(runs, folder):
         "Peak sampled device VRAM · " + " · ".join(device_peaks),
         color="#4a555e",
     )
-    save_figure(fig, folder, "whole_cpu_cuda_peak_memory")
+    save_plot(fig, folder, "whole_cpu_cuda_peak_memory")
+
+
+def plot_edge_differences(comparisons, folder):
+    fig, axis = plt.subplots(figsize=(8.4, 4.4))
+    fig.subplots_adjust(left=0.13, right=0.97, top=0.79, bottom=0.23)
+    fig.suptitle("CPU–CUDA directed edge differences", x=0.04, ha="left", fontweight="bold")
+
+    labels = [f"{row['cohort']}\n{int(row['shared_edges']):,} shared edges" for row in comparisons]
+    style_axis(axis, labels, "")
+    axis.set_ylabel("Edges unique to one backend")
+    width = 0.28
+    largest_count = 0
+    for backend, offset in (("CPU", -width / 2), ("CUDA", width / 2)):
+        counts = [int(row[f"{backend.lower()}_edges"]) - int(row["shared_edges"]) for row in comparisons]
+        positions = [index + offset for index in range(len(comparisons))]
+        bars = axis.bar(positions, counts, width=width, color=COLORS[backend], label=f"{backend}-only")
+        axis.bar_label(bars, padding=5, fontweight="semibold")
+        largest_count = max(largest_count, max(counts))
+
+    axis.set_xlim(-0.5, len(comparisons) - 0.5)
+    axis.set_yticks(range(largest_count + 1))
+    axis.set_ylim(0, largest_count + 0.7)
+    axis.legend(frameon=False, ncol=2, loc="upper right", bbox_to_anchor=(1, 1.17))
+    save_plot(fig, folder, "cpu_cuda_edge_differences")
 
 
 if __name__ == "__main__":
@@ -102,8 +134,4 @@ if __name__ == "__main__":
     figures = HERE / "figures"
     plot_wall_time(records, figures)
     plot_host_memory(records, figures)
-    # Normalize whitespace in the generated SVG without changing its layout.
-    for filename in ("whole_cpu_cuda_wall_time.svg", "whole_cpu_cuda_peak_memory.svg"):
-        svg = figures / filename
-        lines = svg.read_text(encoding="utf-8").splitlines()
-        svg.write_bytes(("\n".join(line.rstrip() for line in lines) + "\n").encode("utf-8"))
+    plot_edge_differences(load_runs("cpu_cuda_edge_counts.tsv"), figures)
