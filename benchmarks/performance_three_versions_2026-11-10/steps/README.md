@@ -15,14 +15,6 @@ The RTX 3060 run took **1,124.97 s** under WSL2 and Sprocket 0.32.0. The express
 
 The observed v0.4.0 CPU-to-CUDA wall-time ratio was **4.90×**. The runs used different workflow revisions, worker counts and scratch locations. GNU time recorded **1.481 GiB** maximum host process RSS for the RTX run. Its process-tree PSS and GPU memory were unavailable.
 
-### Original CPU workflow plots
-
-![Total wall time for the three CPU runs](figures/whole_cli_wall_time.png)
-
-![Peak process-tree PSS for the three CPU runs](figures/whole_workflow_peak_memory.png)
-
-Both axes start at zero. Exact plotted CPU values are in [whole_workflows.tsv](whole_workflows.tsv).
-
 `*` The original-commit workflow ran partly alongside MIBC372 on disjoint CPU allocations. Cache, memory bandwidth, package power and SSD remained shared. Its observations are retained without claiming an isolated cross-version speedup. Scientific defaults differ between releases, including sampling, MI calibration and consensus/DPI order.
 
 ## BLCA406 whole workflows
@@ -31,13 +23,23 @@ The BLCA406 TF runs used WSL2 and Sprocket 0.32.0 with the validated `5ae8c07` s
 
 | Backend | Parallelism | End-to-end wall time | Peak host memory | Peak GPU VRAM |
 | --- | --- | ---: | --- | ---: |
-| Desktop CPU | 12 resample workers | 29m 57.94s | 5.356 GiB process RSS | N/A |
+| Desktop CPU | 12 resample workers | 29m 57.94s | 5.355 GiB process RSS | N/A |
 | Desktop RTX 3060 | 1 GPU | 18m 07.57s | 1.344 GiB process RSS | Unmeasured |
 | RTX 5070 Laptop GPU | 1 GPU | **8m 15.7s** | 1.58 GiB process-tree PSS | 190 MiB |
 
 The desktop CPU-to-RTX 3060 wall-time ratio was **1.65×**. CUDA wall time was **54.4% lower on the laptop (2.19× wall-time ratio)** across the two hosts. The desktop CUDA run overlapped the LUAD517 CPU validation. Desktop host memory is GNU time’s peak single-process RSS. Laptop host memory is the peak sampled sum of process-tree PSS, and laptop VRAM is the peak device-wide sample. Both laptop measurements used one-second sampling.
 
 The two CUDA runs produced byte-identical edge and annotated network files with **267,566 directed edges**. The CPU and CUDA edge sets shared 267,563 edges, with three unique to each backend. The maximum absolute MI difference on shared edges was 0.0007076. [CUDA workflow validation](https://github.com/adamdingliang/SJARACNe2/blob/v0.5.0/SJARACNe/wdl/README.md#cuda-inference)
+
+## Whole-workflow figures
+
+Each point in the wall-time figure is one measured CPU or CUDA workflow. The time axis is logarithmic, and the labels give the observed wall time.
+
+![End-to-end CPU and CUDA wall time on LUAD517 and BLCA406](figures/whole_cpu_cuda_wall_time.png)
+
+The host-memory panels report GNU time's peak single-process RSS and peak sampled process-tree PSS. The historical LUAD517 runs sampled PSS every 0.5 s. The laptop sampled PSS and device-wide VRAM every 1 s. [Historical CPU memory measurements](../README.md#overall-comparison)
+
+![Peak CPU and CUDA host memory by measurement type, with laptop peak GPU VRAM](figures/whole_cpu_cuda_peak_memory.png)
 
 ## LUAD517 step comparison
 
@@ -53,9 +55,11 @@ Step times are approximate and may overlap. The DPI plot contains 100 bootstrap-
 
 ## Data and reproduction
 
-[CPU workflow values](whole_workflows.tsv), [CPU step measurements](steps.tsv), [CPU MI/DPI timings](native_timers.tsv), [CPU measurement provenance](provenance.json), [Analysis script](build_steps.py)
+[Whole-workflow figure data](whole_workflow_cpu_cuda.tsv), [Historical CPU workflow values](whole_workflows.tsv), [CPU step measurements](steps.tsv), [CPU MI/DPI timings](native_timers.tsv), [CPU measurement provenance](provenance.json)
 
-CPU plots are available as PNG, PDF and SVG in [figures/](figures/). Rebuild the CPU report in a separate output directory:
+Figures are available as PNG, PDF and SVG in [figures/](figures/). Rebuild the whole-workflow figures from the saved measurements with `python plot_whole_workflows.py`.
+
+Rebuild the historical CPU report in a separate output directory.
 
 ```powershell
 python build_steps.py --raw-root E:/GitHub/local_runs/sjaracne_performance_20261110/three_versions --output-dir E:/GitHub/local_runs/sjaracne_performance_20261110/three_versions/cpu_step_report
