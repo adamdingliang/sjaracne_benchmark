@@ -33,7 +33,7 @@ The two CUDA runs produced byte-identical edge and annotated network files with 
 
 ## Whole-workflow figures
 
-Each point in the wall-time figure is one measured CPU or CUDA workflow. The time axis is logarithmic, and the labels give the observed wall time.
+Each bar in the wall-time figure is one measured CPU or CUDA workflow. The LUAD517 axis is in hours and the BLCA406 axis is in minutes. The labels show the measured time as hours, minutes, and seconds.
 
 ![End-to-end CPU and CUDA wall time on LUAD517 and BLCA406](figures/whole_cpu_cuda_wall_time.png)
 
