@@ -1,8 +1,8 @@
-# LUAD517 comparison: four SJARACNe versions
+# SJARACNe workflow performance on LUAD517 and BLCA406
 
-The whole-workflow comparison covers three four-worker CPU runs and one single-GPU RTX 3060 run. The LUAD517 TF inputs contain 29,841 genes, 517 profiles and 1,929 requested hubs. The step comparison supplements the [original CPU report](../README.md).
+The LUAD517 whole-workflow comparison covers three four-worker CPU runs and one single-GPU RTX 3060 run. The LUAD517 TF inputs contain 29,841 genes, 517 profiles and 1,929 requested hubs. The step comparison supplements the [original CPU report](../README.md).
 
-## Whole workflows
+## LUAD517 whole workflows
 
 | Version | Total wall time | Peak process-tree PSS |
 | --- | --- | --- |
@@ -25,7 +25,21 @@ Both axes start at zero. Exact plotted CPU values are in [whole_workflows.tsv](w
 
 `*` The original-commit workflow ran partly alongside MIBC372 on disjoint CPU allocations. Cache, memory bandwidth, package power and SSD remained shared. Its observations are retained without claiming an isolated cross-version speedup. Scientific defaults differ between releases, including sampling, MI calibration and consensus/DPI order.
 
-## Step comparison
+## BLCA406 whole workflows
+
+The BLCA406 TF runs used WSL2 and Sprocket 0.32.0 with the validated `5ae8c07` source included in v0.5.0. The input hashes and scientific settings matched across the three runs. Each run used 100 resamples of 80% without replacement, PCHIP at p = 0.001, depth 40, K20, consensus-first dynamic DPI with offset 0.025, in-memory consensus, and batched annotation. All three used WSL-native scratch. The laptop used `--memory "15 GiB"` to fit its WSL memory limit. [Validated source](https://github.com/adamdingliang/SJARACNe2/commit/5ae8c0751c096e8c579d27a26ff97626c2738284) · [v0.5.0 release](https://github.com/adamdingliang/SJARACNe2/releases/tag/v0.5.0)
+
+| Backend | Parallelism | End-to-end wall time | Peak host memory | Peak GPU VRAM |
+| --- | --- | ---: | --- | ---: |
+| Desktop CPU | 12 resample workers | 29m 57.94s | 5.356 GiB process RSS | N/A |
+| Desktop RTX 3060 | 1 GPU | 18m 07.57s | 1.344 GiB process RSS | Unmeasured |
+| RTX 5070 Laptop GPU | 1 GPU | **8m 15.7s** | 1.58 GiB process-tree PSS | 190 MiB |
+
+The desktop CPU-to-RTX 3060 wall-time ratio was **1.65×**. CUDA wall time was **54.4% lower on the laptop (2.19× wall-time ratio)** across the two hosts. The desktop CUDA run overlapped the LUAD517 CPU validation. Desktop host memory is GNU time’s peak single-process RSS. Laptop host memory is the peak sampled sum of process-tree PSS, and laptop VRAM is the peak device-wide sample. Both laptop measurements used one-second sampling.
+
+The two CUDA runs produced byte-identical edge and annotated network files with **267,566 directed edges**. The CPU and CUDA edge sets shared 267,563 edges, with three unique to each backend. The maximum absolute MI difference on shared edges was 0.0007076. [CUDA workflow validation](https://github.com/adamdingliang/SJARACNe2/blob/v0.5.0/SJARACNe/wdl/README.md#cuda-inference)
+
+## LUAD517 step comparison
 
 The plots compare **100 bootstraps** and **final network construction** for the three CPU runs. In `4cd8eae` and v0.3.0, each bootstrap computes MI and applies DPI; consensus and annotation follow. In v0.4.0, bootstraps compute MI only. The final step keeps edges supported by at least 20 bootstraps, averages MI over the supporting bootstraps, applies DPI and adds annotations.
 
