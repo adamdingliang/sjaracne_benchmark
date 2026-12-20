@@ -6,18 +6,20 @@ separately and does not depend on this repository.
 
 ## SJARACNe versus SJARACNe2
 
-Matched-input comparisons cover 18 DREAM settings and the TF/SIG networks of
-BRCA100, TCGA-LUAD517 and TCGA-BLCA406. The baseline is legacy SJARACNe before
-the sampling change; SJARACNe2 uses the consensus-first develop workflow.
+The comparisons cover 18 DREAM settings, three bulk cohorts (BRCA100,
+TCGA-LUAD517 and TCGA-BLCA406) and four THP-1 Perturb-seq screens.
+Each report identifies the versions, matched inputs and evaluation criteria.
 
-| Guide | Contents |
+| Report or figure | Contents |
 | --- | --- |
-| [Comparison report](benchmarks/legacy_vs_sjaracne2_2026-11-09/README.md) | Workflow definitions, accuracy, target coverage, topology and provenance. |
+| [DREAM and bulk comparison](benchmarks/legacy_vs_sjaracne2_2026-11-09/README.md) | Workflow definitions, accuracy, target coverage, topology and provenance. |
+| [THP-1 metacell comparison](benchmarks/thp1_perturbseq/metacell_2026-12-19/README.md) | SJARACNe v0.3.0 + PR69 versus SJARACNe2 v0.5.0 with selected metacell settings. Conditional AUROC and median targets per hub gene for TF and SIG networks across four screens. |
 | [ROC figures and AUROC tables](benchmarks/legacy_vs_sjaracne2_2026-11-09/roc/README.md) | DREAM final-network ROC curves, full-range AUROC and low-FPR zooms. |
 | [Four bar plots](benchmarks/legacy_vs_sjaracne2_2026-11-09/bars/README.md) | DREAM precision/F1 and bulk median targets/adjusted scale-free R². |
-| [Runtime and memory comparison](benchmarks/performance_three_versions_2026-11-10/steps/README.md) | LUAD517 TF total time, peak memory and step plots for `4cd8eae`, v0.3.0 and v0.4.0; 100 bootstraps and four workers. |
+| [CPU and CUDA performance](benchmarks/performance_three_versions_2026-11-10/steps/README.md) | LUAD517 and BLCA406 workflow time, peak memory and network differences. |
 
-Figures are available as PNG, PDF and SVG, with exact values in linked tables.
+The reports include PNG figures and numerical tables. The DREAM and bulk
+comparison also provides PDF and SVG figures.
 
 ## Benchmark index
 
@@ -45,10 +47,10 @@ dataset for parameter sweeps does not add independent benchmark evidence.
 
 | Dataset | Reference and scope | Guides and results |
 | --- | --- | --- |
-| THP-1 Perturb-seq | Historical non-targeting-cell metacells evaluated against a reconstructed perturbation-response reference. | [Study](benchmarks/thp1_perturbseq/raw_mi/README.md); [100-pair results](benchmarks/thp1_perturbseq/raw_mi/results_2026-10-15_full100/REPORT.md). |
+| THP-1 Perturb-seq | Networks inferred from non-targeting control cells and evaluated against perturbation responses. | [Four-screen metacell comparison](benchmarks/thp1_perturbseq/metacell_2026-12-19/README.md) · [Earlier raw MI study](benchmarks/thp1_perturbseq/raw_mi/README.md) · [100-pair results](benchmarks/thp1_perturbseq/raw_mi/results_2026-10-15_full100/REPORT.md) |
 
-No established single-cell direct-edge gold-standard benchmark is included.
-THP-1 response-associated ranking is exploratory evidence for a different task.
+These perturbation responses can include indirect effects. The same four
+THP-1 screens informed parameter selection, so independent validation is pending.
 
 ## Engineering studies
 
