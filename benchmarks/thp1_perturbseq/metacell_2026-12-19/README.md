@@ -61,6 +61,8 @@ Each screen has equal weight in these means. The historical CPU baseline uses v0
 
 The two conventional screens averaged changes of +0.0165 for TF and +0.0609 for SIG. The pooled screens averaged +0.0363 and -0.0072, respectively. A higher conditional AUROC can coincide with lower conditional AUPRC because the set of retained edges changes.
 
+The conventionalKD SIG score of **0.7401** is conditional. See [why it cannot be compared directly with scMINER Figure 6a](#reproducing-scminer-figure-6).
+
 ### How to read the metrics
 
 An eligible prediction starts at a regulator with a qualifying perturbation in that screen and ends at a different gene in the expression matrix. Predictions from unassayed regulators contribute to network size but have no reference labels and do not enter the accuracy metrics.
@@ -124,7 +126,15 @@ The final SIG refinement raised mean conditional AUROC from 0.66232 (p = 0.005, 
 | TF | 0.002 / 10 / 0.05 | 0.002 / 5 / 0.025 |
 | SIG | 0.01 / 10 / 0.075 | 0.01 / 10 / 0.075 |
 
-The [scMINER paper](https://www.nature.com/articles/s41467-025-59620-6) and its [differential expression](https://github.com/jyyulab/scMINER_analysis/blob/c39f0aaffc22be81ae425adf9e7617504ae9ee33/network_inference/CROP_Seq_GRN_evaluation/Yao_Regev_Cleary/DE_compute.Rmd) and [ROC analysis](https://github.com/jyyulab/scMINER_analysis/blob/c39f0aaffc22be81ae425adf9e7617504ae9ee33/network_inference/CROP_Seq_GRN_evaluation/Yao_Regev_Cleary/DE_plot_ROC.Rmd) informed this reconstruction. For conventionalKD we recovered 273 eligible SIGs versus 294 reported. The source roster and scoring universe differ from Figure 6a, so its AUROCs are not directly comparable with these conditional AUROCs.
+## Reproducing scMINER Figure 6
+
+For the conventionalKD signaling network, [scMINER Figure 6a](https://www.nature.com/articles/s41467-025-59620-6#Fig6) reports an AUROC of **0.75**. We obtained **0.6441** when we applied the authors’ scoring procedure to our reconstructed SJARACNe v0.3.0 + PR69 network. We could not isolate the cause of the gap.
+
+**Which edges count?** Following the [authors’ ROC script](https://github.com/jyyulab/scMINER_analysis/blob/c39f0aaffc22be81ae425adf9e7617504ae9ee33/network_inference/CROP_Seq_GRN_evaluation/Yao_Regev_Cleary/DE_plot_ROC.Rmd#L88-L101), we ranked all 939,364 predicted SIG edges, assigned separate ranks to ties and treated pairs absent from the response list as negatives. Our conditional AUROC of **0.6622** used only the 43,356 predictions from eligible perturbed SIGs and gave ties half credit. Both calculations included the same 913 positive edges.
+
+**Which genes define the reference?** The [differential expression script](https://github.com/jyyulab/scMINER_analysis/blob/c39f0aaffc22be81ae425adf9e7617504ae9ee33/network_inference/CROP_Seq_GRN_evaluation/Yao_Regev_Cleary/DE_compute.Rmd#L39-L74) loads a preselected gene list from `filt_targets_results.Rdata`. That list was unavailable to us. We recovered **273 eligible SIGs** compared with **294** in the paper. The original list, response labels and ranked predictions would let us isolate where the results diverge.
+
+**What matched?** Normalization affects which genes pass the response threshold. We switched from the earlier log₂(CPM + 1) calculation to the normalized expression stored in the filtered RDS files for differential expression. With the published IFNGR2 predictions, we reproduced **25 positive targets out of 188** and the Figure 6e ROC curve (AUROC **0.8086**, reported as **0.81**). This verifies the scoring for one regulator.
 
 ## Independent validation
 
