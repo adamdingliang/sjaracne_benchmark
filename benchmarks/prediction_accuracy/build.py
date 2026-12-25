@@ -148,7 +148,7 @@ def draw(summary, structure):
         columns = [("median_targets", "Median targets per hub", (0, 700), 1),
                    ("adjusted_r2", "Adjusted scale-free R²", (0.2, 1), 3)]
         title = "Network size and degree distribution"
-        foot = "Bulk rows show individual cohorts. For THP-1 and donors, each value is the mean of the screen summaries."
+        foot = "LUAD517 and BLCA406 show individual cohorts. THP-1 and donor values are means across screens."
         name = "structure"
     else:
         columns = [("f1", "F1", (0, 0.15), 2),
@@ -159,21 +159,23 @@ def draw(summary, structure):
     pairs = [(a, b) for a, b in zip(summary[::2], summary[1::2])
              if all(a[key] != "NA" for key, *_ in columns)]
     if structure:
-        pairs = pairs[4:] + pairs[:4]
+        studies = ("LUAD517", "BLCA406", "THP-1", "Donors")
+        pairs = [pair for study in studies for pair in pairs if pair[0]["study"] == study]
     n = len(pairs)
     height = 2.8 + n * .47
     fig = plt.figure(figsize=(13, height), facecolor="white")
     fig.text(.025, 1-.36/height, title, fontsize=19, color=ink, weight="bold")
-    fig.text(.027, 1-.75/height, "●  SJARACNe v0.3.0 + PR69", color=navy, fontsize=12, weight="bold")
-    fig.text(.325, 1-.75/height, "◆  SJARACNe2 v0.5.0 with evaluated settings",
-             color=teal, fontsize=12, weight="bold")
+    methods = (("SJARACNe", navy, "o"), ("SJARACNe2", teal, "D"))
+    for x, symbol, (label, color, _) in zip((.027, .19), ("●", "◆"), methods):
+        fig.text(x, 1-.75/height, f"{symbol}  {label}", color=color, fontsize=12, weight="bold")
     profiles = "       ".join(f"{panel}   {' / '.join(values)}" for panel, values in METACELL.items())
     fig.text(.028, 1-1.07/height, "Metacell settings (MI p / K / DPI offset)       " + profiles,
              color=grey, fontsize=11)
     bottom = .82/height
+    value_columns = (1.27, 1.72)
     for i, (key, label, bounds, digits) in enumerate(columns):
-        left = .187 + .415*i
-        ax = fig.add_axes([left, bottom, .256, n*.47/height])
+        left = .165 + .421*i
+        ax = fig.add_axes([left, bottom, .209, n*.47/height])
         ax.set(xlim=bounds, ylim=(n-.5, -.5), yticks=[])
         ax.spines[:].set_visible(False)
         ax.tick_params(axis="x", length=0, labelsize=10, colors=grey, pad=6)
@@ -185,13 +187,13 @@ def draw(summary, structure):
             ax.axvline(.5, color="#92A8BA", lw=1.3, ls="--")
         ax.grid(axis="x", color="#DBE5EC", lw=.8)
         ax.set_title(label, loc="left", fontsize=13, color=ink, weight="bold", pad=11)
-        for x, tag, color in ((1.20, "PR69", navy), (1.45, "v0.5.0", teal)):
+        for x, (tag, color, _) in zip(value_columns, methods):
             ax.annotate(tag, xy=(x, 1), xycoords="axes fraction", xytext=(0, 11),
-                        textcoords="offset points", ha="right", color=color, weight="bold", fontsize=11)
+                        textcoords="offset points", ha="center", color=color, weight="bold", fontsize=11)
         for j, (a, b) in enumerate(pairs):
             if not i:
                 tag = a["study"] + ("" if a["panel"] == "All" else "  ·  " + a["panel"])
-                ax.text(-.63, j, tag, transform=ax.get_yaxis_transform(), color=ink, fontsize=11.3,
+                ax.text(-.67, j, tag, transform=ax.get_yaxis_transform(), color=ink, fontsize=11.3,
                         va="center", weight="bold")
             if j % 2 == 0:
                 ax.axhspan(j-.5, j+.5, color="#F3F7F9", zorder=-1)
@@ -201,11 +203,11 @@ def draw(summary, structure):
             offset = .155 if abs(vals[1] - vals[0]) < .045 * (bounds[1] - bounds[0]) else 0
             ys = (j - offset, j + offset)
             ax.plot(vals, ys, color="#9FB3BD", lw=3, zorder=2)
-            for v, y, x, color, marker in zip(vals, ys, (1.20, 1.45), (navy, teal), ("o", "D")):
+            for v, y, x, (_, color, marker) in zip(vals, ys, value_columns, methods):
                 value = f"{v:.2%}" if key == "f1" else f"{v:.{digits}f}"
                 ax.plot(v, y, marker, color=color, markersize=10 if marker == "o" else 8,
                         mec="white", mew=1, zorder=3)
-                ax.text(x, j, value, transform=ax.get_yaxis_transform(), ha="right",
+                ax.text(x, j, value, transform=ax.get_yaxis_transform(), ha="center",
                         va="center", fontsize=11, weight="bold", color=color)
     fig.text(.025, .14/height, foot, color=grey, fontsize=10.5)
     (HERE / "figures").mkdir(exist_ok=True)
