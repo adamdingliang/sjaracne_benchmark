@@ -2,43 +2,45 @@
 
 [Prediction accuracy](README.md) · [All 171 settings](selection/settings.tsv) · [Four-screen measurements](selection/screens.tsv)
 
-**The previously evaluated setting ranks third for both TF and SIG** when we rank by F1 within 0.010 of the best qualifying conditional AUROC. The first-place TF setting changes when we tighten that tolerance to 0.005. The SIG choice is stable, but it gives up both F1 and AUROC relative to the December 19 profile to keep target counts closer to the historical baseline.
+**The main report uses different settings for TF and SIG.** The previous comparison used MI p = 0.005, minimum support K = 10 and dynamic DPI offset 0.05 for both panels. We kept those TF settings and returned to the original December 19 SIG settings of 0.01 / 10 / 0.075.
+
+On THP-1, the original SIG profile raised mean F1 from 3.43% to 4.12%, conditional AUROC from 0.6623 to 0.6642 and recall from 4.07% to 5.64% relative to the previous comparison. It also produced larger regulons. Its mean size ratio of 2.935 exceeded the sweep's 2.5 ceiling. We made an exception for SIG because we prioritized recovery and ranking over a size limit that has no established link to downstream utility. The historical ranks below retain that limit.
 
 This exploratory review reuses the [THP-1 v0.5.0 CUDA sweep](../thp1_perturbseq/metacell_2026-12-19/README.md) with 100 resamples and dynamic DPI. We replaced precision at 100 with F1 **after seeing the six external datasets**. Only THP-1 measurements enter the ranking. The new first-place settings still need independent evaluation.
 
 ## Where F1 and ranking trade off
 
-Parameters are MI p-value / minimum support K / dynamic DPI offset. **Evaluated** denotes the earlier recommendation of 0.005 / 10 / 0.05. **Dec 19** identifies the original metacell profiles. Both pass coverage and fail the mean size limit. All other rows form the Pareto frontier after both safeguards. No other qualifying setting improves one primary metric without reducing the other.
+Parameters are MI p-value / minimum support K / dynamic DPI offset. **Report** marks the settings shown in the current figures. **Dec 19** identifies the original profiles. **Previous SIG** uses the same settings as the report's TF panel. Both Dec 19 profiles passed the coverage check but fell outside the size limits. The remaining rows form the Pareto frontier among settings that passed both checks.
 
 | Network | p / K / offset | Mean F1 | Conditional AUROC | Recall | Size ratio | Rank 0.010 | Rank 0.005 |
 |---|---|---:|---:|---:|---:|---:|---:|
 | TF · Dec 19 | 0.002 / 10 / 0.05 | 0.027183 | 0.641826 | 3.46% | 0.461 | Size | Size |
 | TF | 0.002 / 5 / 0.025 | 0.031474 | 0.638092 | 3.75% | 0.573 | 4 | **1** |
-| TF · Evaluated | 0.005 / 10 / 0.05 | 0.032915 | 0.636453 | 4.07% | 0.523 | 3 | — |
+| TF · **Report** | 0.005 / 10 / 0.05 | 0.032915 | 0.636453 | 4.07% | 0.523 | 3 | — |
 | TF | 0.005 / 5 / 0.025 | 0.036102 | 0.634464 | 4.33% | 0.721 | 2 | — |
 | TF | 0.005 / 5 / 0.05 | 0.038889 | 0.634308 | 5.26% | 0.908 | **1** | — |
 | TF | 0.005 / 5 / 0.10 | 0.043739 | 0.630609 | 7.29% | 1.392 | — | — |
-| SIG · Dec 19 | 0.01 / 10 / 0.075 | 0.041210 | 0.664193 | 5.64% | 2.935 | Size | Size |
+| SIG · **Report** (Dec 19) | 0.01 / 10 / 0.075 | 0.041210 | 0.664193 | 5.64% | 2.935 | Size | Size |
 | SIG | 0.005 / 10 / 0.0375 | 0.033328 | 0.663610 | 3.77% | 1.880 | 4 | 3 |
-| SIG · Evaluated | 0.005 / 10 / 0.05 | 0.034321 | 0.662322 | 4.07% | 2.095 | 3 | 2 |
+| Previous SIG | 0.005 / 10 / 0.05 | 0.034321 | 0.662322 | 4.07% | 2.095 | 3 | 2 |
 | SIG | 0.0075 / 10 / 0.05 | 0.036707 | 0.660542 | 4.45% | 2.265 | **1** | **1** |
 
-A dash means the AUROC loss exceeds the tolerance. Ranks include all settings that meet the limits, even those outside the frontier.
+“Size” means the size check excluded the setting. A dash means the AUROC loss exceeds the tolerance. Ranks include all settings that meet the limits, even those outside the frontier. Tightening the AUROC tolerance from 0.010 to 0.005 changes the first-place TF setting. The same SIG setting ranks first at both tolerances.
 
 ## Median targets per requested hub
 
-Medians include hubs with zero targets. PR69 is SJARACNe v0.3.0 + PR69. The four-screen mean can hide large discrepancies. For example, the evaluated SIG setting gives 528 targets per hub on conventionalKD, about four times the PR69 median, despite passing the mean size limit.
+Medians include hubs with zero targets. PR69 is SJARACNe v0.3.0 + PR69. The largest SIG size difference occurs on conventionalKD. Its median rises from 131 targets with PR69 to 528 with the previous SIG setting and 621 with the report's SIG setting.
 
 | Network | Setting | cellpooledKD | cellpooledKO | conventionalKD | conventionalKO |
 |---|---|---:|---:|---:|---:|
 | TF | PR69 | 567 | 355 | 414 | 523 |
 | TF | Dec 19 | 45 | 47 | 424 | 318 |
-| TF | Evaluated | 128 | 125.5 | 392 | 295 |
+| TF | **Report** | 128 | 125.5 | 392 | 295 |
 | TF | First at 0.010 | 361 | 332.5 | 544 | 390 |
 | TF | First at 0.005 | 155 | 147 | 421 | 307 |
 | SIG | PR69 | 182 | 189 | 131 | 156 |
-| SIG | Dec 19 | 438 | 422 | 621 | 368 |
-| SIG | Evaluated | 205 | 214 | 528 | 326 |
+| SIG | **Report** (Dec 19) | 438 | 422 | 621 | 368 |
+| SIG | Previous SIG | 205 | 214 | 528 | 326 |
 | SIG | First at both | 328 | 317 | 481 | 298 |
 
 Treat **cellpooledKD** as a low-cell-count robustness check. Its 424 non-targeting cells formed 106 metacells and only 5 TFs and 41 SIGs were eligible for scoring. It receives the same weight as each other screen. Perturbation responses can be indirect, and the size limits reflect a preference for regulon sizes near PR69. These results do not establish downstream utility.

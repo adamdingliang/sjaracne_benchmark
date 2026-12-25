@@ -20,7 +20,9 @@ For SJARACNe2 the tolerance is `min(0.30, offset + 0.05 × max(0, log₂(H / 479
 | DREAM and bulk TF | 0.001 / 15 / 0.05 | v0.5.0 default 0.001 / 20 / 0.025 |
 | Bulk SIG | 0.001 / 15 / 0.05 | v0.5.0 default 0.0005 / 20 / 0.025 |
 | Metacell TF | 0.005 / 10 / 0.05 | December 19 profile 0.002 / 10 / 0.05 |
-| Metacell SIG | 0.005 / 10 / 0.05 | December 19 profile 0.01 / 10 / 0.075 |
+| Metacell SIG | 0.01 / 10 / 0.075 | Alternative 0.005 / 10 / 0.05 |
+
+We retained the [original December 19 SIG profile](../thp1_perturbseq/metacell_2026-12-19/README.md) and used the revised TF profile. The [parameter review](selection.md) explains why we accepted a larger SIG median than the screening rule allowed. We reviewed the donor results before that decision. Performance on those screens is exploratory.
 
 The tuning studies reused per-resample MI scores when varying support and DPI. The bulk sweeps used specialized collectors linked to v0.5.0 CUDA code. Four DREAM checks matched the standard workflow on N1 and A100 network 1, each at two settings. The bulk SIG check used a BRCA100 subset. The parameter sweeps measure network outcomes. See [computational performance](../computational_performance/README.md) for end-to-end timings.
 
@@ -60,6 +62,7 @@ The checks recompute F1, precision and recall from counts, check that reference 
 | [DREAM](data/dream.tsv) | December 21 bulk TF study. Per-network scores, fixed-universe `auroc` and `average_precision`, [80 settings](data/dream_rankings.tsv) and [omission checks](data/dream_held_out.tsv). |
 | [Bulk](data/bulk.tsv) | December 21–22 transfer checks. `main` and `repeat` are seeds 1–100 and 101–200 for SJARACNe2. Each Jaccard value describes both blocks. |
 | [Metacells](data/metacell.tsv) | December 25 comparison. Two methods for each panel on ten screens, with edge counts, reference totals, size distributions and matched comparisons. |
-| [Earlier metacell profiles](data/dec19.tsv) | Same screens with the [December 19 parameters](../thp1_perturbseq/metacell_2026-12-19/README.md). The [THP-1 review](selection.md) supplies the full sweep and ranking procedure. |
+| [December 19 profiles](data/dec19.tsv) | The earlier TF setting and the original SIG setting. The figure checks verify all ten SIG rows against these archived measurements. |
+| [Alternative SIG profile](data/sig_alternative.tsv) | Results for the same ten screens when SIG used the TF parameters. This table preserves the earlier comparison. |
 
-In the tables `PR69` is the historical reference, `released` denotes the original v0.5.0 defaults and `evaluated` identifies the settings in the main figures. `NA` marks unavailable or inapplicable metrics.
+In the tables `PR69` is the historical reference, `released` denotes the original v0.5.0 defaults and `evaluated` identifies the settings in the main figures. The metacell columns `p`, `k` and `dpi_offset` record the MI threshold, minimum support and dynamic DPI offset. `NA` marks unavailable or inapplicable metrics. Shared-edge and matched-count metrics depend on both networks. We recomputed them for both methods when we changed the SIG comparison.

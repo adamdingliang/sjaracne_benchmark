@@ -9,6 +9,7 @@ from statistics import mean
 HERE = Path(__file__).resolve().parent
 METHODS = ("PR69", "evaluated")
 PANELS = ("TF", "SIG")
+METACELL = {"TF": ("0.005", "10", "0.05"), "SIG": ("0.01", "10", "0.075")}
 GROUPS = ("N1", "N3", "N4", "A100", "A300", "A999")
 COHORTS = ("BRCA100", "LUAD517", "BLCA406")
 
@@ -29,6 +30,10 @@ def check_scores(r, hits, predictions, positives):
                         ("f1", 2 * hits / (predictions + positives))):
         assert math.isclose(float(r[k]), expected, abs_tol=1e-10), (r, k)
     assert 0 <= float(r["conditional_auroc"]) <= 1
+
+
+def profile(row):
+    return row["p"], row["k"], row["dpi_offset"]
 
 
 def validate(dream, bulk, meta):
@@ -62,7 +67,8 @@ def validate(dream, bulk, meta):
                 overlap = {float(r["repeat_jaccard"]) for r in subset(rows, method=method)}
                 assert len(overlap) == 1 and 0 <= overlap.pop() <= 1
     earlier = read("dec19")
-    assert len(earlier) == 20
+    alternate = read("sig_alternative")
+    assert len(earlier) == 20 and len(alternate) == 10
     for group, n in (("THP-1", 4), ("Donors", 6)):
         screens = {r["screen"] for r in subset(meta, group=group)}
         assert len(screens) == n
@@ -72,8 +78,18 @@ def validate(dream, bulk, meta):
                 assert sorted(r["method"] for r in pair) == list(METHODS)
                 for k in ("shared_edges", "shared_hits", "matched_hubs", "matched_targets"):
                     assert pair[0][k] == pair[1][k]
-                rows = pair + subset(earlier, screen=screen, panel=panel)
-                assert len(rows) == 3
+                baseline, = subset(pair, method="PR69")
+                evaluated, = subset(pair, method="evaluated")
+                assert profile(baseline) == ("1e-7", "NA", "NA")
+                assert profile(evaluated) == METACELL[panel]
+                original, = subset(earlier, screen=screen, panel=panel)
+                rows = pair + [original]
+                if panel == "SIG":
+                    # Only the main table includes metrics paired against PR69.
+                    assert all(evaluated[k] == v for k, v in original.items())
+                    other, = subset(alternate, screen=screen, panel=panel)
+                    assert profile(other) == ("0.005", "10", "0.05")
+                    rows.append(other)
                 for k in ("all_hubs", "eligible_hubs", "positive_labels"):
                     assert len({r[k] for r in rows}) == 1
                 for r in rows:
@@ -129,7 +145,7 @@ def draw(summary, structure):
 
     navy, teal, ink, grey = "#285879", "#00796C", "#142D43", "#485F72"
     if structure:
-        columns = [("median_targets", "Median targets per hub", (0, 500), 1),
+        columns = [("median_targets", "Median targets per hub", (0, 700), 1),
                    ("adjusted_r2", "Adjusted scale-free R²", (0.2, 1), 3)]
         title = "Network size and degree distribution"
         foot = "Bulk rows show individual cohorts. For THP-1 and donors, each value is the mean of the screen summaries."
@@ -145,12 +161,15 @@ def draw(summary, structure):
     if structure:
         pairs = pairs[4:] + pairs[:4]
     n = len(pairs)
-    height = 2.45 + n * .47
+    height = 2.8 + n * .47
     fig = plt.figure(figsize=(13, height), facecolor="white")
     fig.text(.025, 1-.36/height, title, fontsize=19, color=ink, weight="bold")
     fig.text(.027, 1-.75/height, "●  SJARACNe v0.3.0 + PR69", color=navy, fontsize=12, weight="bold")
     fig.text(.325, 1-.75/height, "◆  SJARACNe2 v0.5.0 with evaluated settings",
              color=teal, fontsize=12, weight="bold")
+    profiles = "       ".join(f"{panel}   {' / '.join(values)}" for panel, values in METACELL.items())
+    fig.text(.028, 1-1.07/height, "Metacell settings (MI p / K / DPI offset)       " + profiles,
+             color=grey, fontsize=11)
     bottom = .82/height
     for i, (key, label, bounds, digits) in enumerate(columns):
         left = .187 + .415*i
@@ -158,7 +177,7 @@ def draw(summary, structure):
         ax.set(xlim=bounds, ylim=(n-.5, -.5), yticks=[])
         ax.spines[:].set_visible(False)
         ax.tick_params(axis="x", length=0, labelsize=10, colors=grey, pad=6)
-        ax.set_xticks(([0, 100, 200, 300, 400, 500] if i == 0 else [.2, .4, .6, .8, 1])
+        ax.set_xticks(([0, 200, 400, 600, 700] if i == 0 else [.2, .4, .6, .8, 1])
                       if structure else ([0, .05, .10, .15] if i == 0 else [.4, .5, .6, .7, .8]))
         if key == "f1":
             ax.xaxis.set_major_formatter(PercentFormatter(1, 0))
@@ -177,10 +196,14 @@ def draw(summary, structure):
             if j % 2 == 0:
                 ax.axhspan(j-.5, j+.5, color="#F3F7F9", zorder=-1)
             vals = [float(r[key]) for r in (a, b)]
-            ax.plot(vals, [j, j], color="#9FB3BD", lw=3, zorder=2)
-            for v, x, color, marker in zip(vals, (1.20, 1.45), (navy, teal), ("o", "D")):
+            assert all(bounds[0] <= v <= bounds[1] for v in vals), (key, vals)
+            # Separate markers vertically when scores would overlap.
+            offset = .155 if abs(vals[1] - vals[0]) < .045 * (bounds[1] - bounds[0]) else 0
+            ys = (j - offset, j + offset)
+            ax.plot(vals, ys, color="#9FB3BD", lw=3, zorder=2)
+            for v, y, x, color, marker in zip(vals, ys, (1.20, 1.45), (navy, teal), ("o", "D")):
                 value = f"{v:.2%}" if key == "f1" else f"{v:.{digits}f}"
-                ax.plot(v, j, marker, color=color, markersize=10 if marker == "o" else 8,
+                ax.plot(v, y, marker, color=color, markersize=10 if marker == "o" else 8,
                         mec="white", mew=1, zorder=3)
                 ax.text(x, j, value, transform=ax.get_yaxis_transform(), ha="right",
                         va="center", fontsize=11, weight="bold", color=color)
