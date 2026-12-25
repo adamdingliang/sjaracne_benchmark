@@ -1,37 +1,46 @@
-# Computational performance
+# Computational performance on TCGA LUAD517
 
-[Benchmark index](../../README.md) · [Prediction accuracy](../prediction_accuracy/README.md)
+[Benchmark home](../../README.md) · [Prediction accuracy](../prediction_accuracy/README.md) · [Methods and data](methods.md#luad517-comparison)
 
-## Main result
+**The historical SJARACNe workflow took 25 hours 9 minutes. SJARACNe2 v0.5.0 took 40 minutes 40 seconds on CPU and 18 minutes 45 seconds on an RTX 3060.** The two v0.5.0 networks differed by six directed edges.
 
-On the same small, sparse input, **SJARACNe 0.2.1 took 199.61 seconds**. SJARACNe2 v0.5.0 finished in **13.44 seconds on CPU** and **8.92 seconds on an RTX 3060**. That is a 14.9× and 22.4× speedup, respectively, on this input. Peak host memory was similar across all three runs.
+All five workflows used the same 517 tumor profiles, 29,841 genes and 1,929 requested transcription factors (TFs). Each run included 100 resamples, consensus, pruning and network annotation.
 
-| Sparse fixture | Parallelism | Elapsed | Peak host PSS |
-| --- | --- | ---: | ---: |
-| SJARACNe 0.2.1 | 4 workers | 199.61 s | 372.7 MiB |
-| SJARACNe2 v0.5.0 CPU | 4 workers | 13.44 s | 376.5 MiB |
-| SJARACNe2 v0.5.0 CUDA | 1 GPU | 8.92 s | 377.5 MiB |
+## Primary results
 
-Each workflow ran once on the same T-cell expression matrix with 100 resamples, 1,170 genes, 500 observations and 127 TFs. These timings cover different scientific procedures. SJARACNe returned 69 directed edges. SJARACNe2 used K = 15 and DPI offset 0.05 and retained 16 of those edges. The [methods](methods.md) document the CWL compatibility fix and a second clock that recorded 209.09 seconds for SJARACNe.
+| Workflow | Resources | Wall time | Peak host RSS¹ | Directed edges | Differences vs v0.5.0 CPU² |
+| --- | --- | ---: | ---: | ---: | ---: |
+| SJARACNe 0.2.1 (`4cd8eae`) | 4 CPU workers | 25h 09m 09s | 2.972 GiB | 442,965 | 368,385 |
+| SJARACNe v0.3.0 | 4 CPU workers | 2h 24m 38s | 3.803 GiB | 442,965 | 368,385 |
+| SJARACNe2 v0.4.0 | 4 CPU workers | 1h 31m 55s | 0.900 GiB | 272,586 | 0 |
+| SJARACNe2 v0.5.0 CPU | 12 CPU workers | 40m 39.77s | 6.412 GiB | 272,586 | Reference |
+| SJARACNe2 v0.5.0 CUDA | 1 RTX 3060 | 18m 44.97s | 1.481 GiB | 272,588 | 6 |
 
-### Wall time
+¹ Largest individual process. ² Directed edges present in exactly one of the two networks.
 
-![Sparse fixture wall time in seconds and TCGA workflow times in minutes](figures/wall_time.png)
+The historical build reported version 0.2.1 and ran [18 commits after the tag](cpu.md#which-version-ran-on-luad517). The two v0.5.0 rows use [release-validation builds](cuda.md). The v0.3.0 timing uses the original release. The [accuracy report](../prediction_accuracy/README.md) uses v0.3.0 + PR69 as its reference.
 
-The TCGA runs used SJARACNe2 release-validation builds, 12 CPU workers or one GPU, K = 20 and DPI offset 0.025. The two runs marked `*` overlapped on the desktop. The laptop used another host. Neither cohort has a tagged SJARACNe 0.2.1 timing. The [older LUAD517 run](cpu.md) used a later commit and shared resources with another job.
+## Wall time
 
-### Peak memory
+![LUAD517 workflow times, from 25 hours 9 minutes for the historical build to 18 minutes 45 seconds for v0.5.0 CUDA](figures/wall_time.png)
 
-![Sampled process-tree PSS on the sparse fixture and peak single-process RSS on the desktop TCGA runs](figures/peak_memory.png)
+The v0.5.0 CPU run took **2.17 times as long** as the CUDA run. This comparison describes observed end-to-end times. Each workflow ran once. Worker counts, scratch locations and software changed, and the historical build and v0.5.0 CPU each overlapped another job.
 
-The sparse fixture reports peak sampled host memory across the process tree (PSS). Desktop TCGA measurements cover the largest single process (RSS). The BLCA406 laptop run recorded 1.58 GiB of tree PSS and 190 MiB of device-wide GPU memory. Those samples use a different measurement method from desktop RSS.
+## Peak memory
 
-### Do CPU and CUDA return the same edges?
+![Peak host memory of the largest process on LUAD517 ranged from 0.900 GiB for v0.4.0 to 6.412 GiB for v0.5.0 CPU](figures/peak_memory.png)
 
-![LUAD517 had two CPU-only and four CUDA-only edges. BLCA406 had three unique edges per backend.](figures/edge_differences.png)
+GNU time recorded the maximum resident set size (RSS) of the largest process in each run. This is the only memory measure available for all five workflows. It excludes GPU memory and cannot tell us how much RAM all workers used together. The [historical CPU measurements](cpu.md#four-worker-history) include whole-workflow memory for the first three runs.
 
-SJARACNe2 returned the same 16 directed edges on the sparse fixture. On each TCGA cohort, **six directed edges** appeared in only one network, giving 99.9978% Jaccard overlap. The two GPUs produced byte-identical BLCA406 networks in both published formats. This measures agreement between backends. [Prediction accuracy](../prediction_accuracy/README.md) compares predictions with external references.
+## Directed edge differences
 
-## Details
+![Pairwise LUAD517 edge differences across five workflows. Both legacy versions agree exactly, as do v0.4.0 and v0.5.0 CPU. CUDA differs from each SJARACNe2 CPU network by six edges.](figures/edge_differences.png)
 
-[CPU history and step timings](cpu.md) · [TCGA timings and edge counts](cuda.md) · [Methods and reproduction](methods.md) · [Workflow data](workflows.tsv) · [Engineering studies](../../docs/engineering.md)
+- **SJARACNe 0.2.1 and v0.3.0** produced identical annotated networks.
+- **v0.3.0 and v0.4.0** shared 173,583 edges. Another 269,382 appeared only in v0.3.0 and 99,003 only in v0.4.0. The transition changed sampling, MI thresholds, consensus and pruning order.
+- **v0.4.0 and v0.5.0 CPU** produced identical directed edges and mutual information (MI) scores.
+- **v0.5.0 CPU and CUDA** shared 272,584 edges. Two appeared only on CPU and four only on CUDA, giving **99.9978% Jaccard overlap**.
+
+LUAD517 has no reference network here. These differences measure agreement between workflows. They cannot establish which edges are biologically correct.
+
+[All ten pairwise comparisons](luad_edges.tsv) · [Workflow measurements](workflows.tsv) · [LUAD517 step timings](../performance_three_versions_2026-11-10/steps/README.md#luad517-step-comparison) · [Reproduction instructions](methods.md#luad517-comparison)

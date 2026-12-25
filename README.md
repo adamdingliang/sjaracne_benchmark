@@ -9,12 +9,13 @@ with the main figures and links to the individual studies, definitions and measu
 | Report | Main question | SJARACNe reference |
 | --- | --- | --- |
 | [Prediction accuracy](benchmarks/prediction_accuracy/README.md) | Which reference edges do the networks recover, how well do they rank them, and how large are the resulting regulons? | v0.3.0 + PR69 |
-| [Computational performance](benchmarks/computational_performance/README.md) | How much wall time and host memory do the workflows use, and how closely do CPU and CUDA networks agree? | Tag 0.2.1 |
+| [Computational performance](benchmarks/computational_performance/README.md) | How do five LUAD517 workflows compare on wall time, peak host memory and directed edges? | 0.2.1 build `4cd8eae` and v0.3.0 |
 
 The accuracy report covers 18 DREAM networks, four THP-1 screens and six
 follow-up Perturb-seq screens. Three bulk tumor cohorts provide network
-structure checks. The performance report separates the matched timing test
-from larger workflow measurements on TCGA data.
+structure checks. The performance report compares full workflows on the
+same LUAD517 inputs, including SJARACNe2 v0.4.0 and v0.5.0 on CPU and
+v0.5.0 on an RTX 3060.
 
 <a id="benchmark-index"></a>
 <a id="dream"></a>
