@@ -2,7 +2,7 @@
 
 [Benchmark home](../../README.md) · [Computational performance](../computational_performance/README.md) · [Methods and data](methods.md)
 
-**SJARACNe2 improved mean F1 on DREAM and on both sets of signaling (SIG) screens.** In Perturb-seq, the larger SIG networks recovered more reference responses on every screen. Transcription factor (TF) networks generally became smaller and lost recall.
+SJARACNe2 improves edge prediction precision and F1 on DREAM benchmarks, enhances TF edge ranking in metacell networks, and substantially increases SIG reference-edge recovery while maintaining broadly comparable ranking performance. These improvements are accompanied by reduced TF coverage and increased SIG regulon sizes.
 
 > In both figures, **SJARACNe** refers to v0.3.0 + PR69 and **SJARACNe2** refers to v0.5.0 with the settings below. The [methods](methods.md) explain how these settings differ from the release defaults.
 
